@@ -13,6 +13,104 @@ local function __geniter(f, s, var)
 	return c
 end
 
+local __KurayamiBgUrl = "https://i.postimg.cc/TYZzbjN6/1788687389781.jpg"
+local __KurayamiBgFolder = "KurayamiUi"
+local __KurayamiBgFile = "KurayamiUi/kurayami_bg_1788687389781.jpg"
+local __KurayamiBgWaiters = nil
+
+local function __KurayamiLoadBg(onReady)
+	local genv = getgenv and getgenv() or _G
+	if type(genv.__KurayamiBgAsset) == "string" and genv.__KurayamiBgAsset ~= "" then
+		onReady(genv.__KurayamiBgAsset)
+		return
+	end
+
+	local getAsset = getcustomasset or getsynasset
+	if type(getAsset) ~= "function" or type(writefile) ~= "function" then
+		return
+	end
+
+	local function isValidImageBytes(bytes)
+		if type(bytes) ~= "string" or #bytes <= 1024 then
+			return false
+		end
+		local b1, b2 = string.byte(bytes, 1, 2)
+		return (b1 == 255 and b2 == 216) or (b1 == 137 and b2 == 80)
+	end
+
+	if type(isfile) == "function" and isfile(__KurayamiBgFile) then
+		local validCached = true
+		if type(readfile) == "function" then
+			local okRead, raw = pcall(readfile, __KurayamiBgFile)
+			validCached = okRead and isValidImageBytes(raw)
+		end
+		if validCached then
+			local okAsset, assetId = pcall(getAsset, __KurayamiBgFile)
+			if okAsset and type(assetId) == "string" and assetId ~= "" then
+				genv.__KurayamiBgAsset = assetId
+				onReady(assetId)
+				return
+			end
+		end
+	end
+
+	if __KurayamiBgWaiters then
+		table.insert(__KurayamiBgWaiters, onReady)
+		return
+	end
+
+	__KurayamiBgWaiters = { onReady }
+
+	task.spawn(function()
+		if type(isfolder) == "function" and type(makefolder) == "function" and not isfolder(__KurayamiBgFolder) then
+			pcall(makefolder, __KurayamiBgFolder)
+		end
+
+		local imgBytes = nil
+		local req = request
+			or http_request
+			or (type(syn) == "table" and syn.request)
+			or (type(fluxus) == "table" and fluxus.request)
+			or (type(http) == "table" and http.request)
+
+		if type(req) == "function" then
+			local okReq, res = pcall(req, { Url = __KurayamiBgUrl, Method = "GET" })
+			if okReq and type(res) == "table" and isValidImageBytes(res.Body) then
+				imgBytes = res.Body
+			end
+		end
+
+		if not imgBytes then
+			local okGet, res = pcall(function()
+				return game:HttpGet(__KurayamiBgUrl)
+			end)
+			if okGet and isValidImageBytes(res) then
+				imgBytes = res
+			end
+		end
+
+		local assetId = nil
+		if imgBytes then
+			local okWrite = pcall(writefile, __KurayamiBgFile, imgBytes)
+			if okWrite then
+				local okAsset, resolved = pcall(getAsset, __KurayamiBgFile)
+				if okAsset and type(resolved) == "string" and resolved ~= "" then
+					assetId = resolved
+					genv.__KurayamiBgAsset = assetId
+				end
+			end
+		end
+
+		local waiters = __KurayamiBgWaiters or {}
+		__KurayamiBgWaiters = nil
+		if assetId then
+			for _, cb in ipairs(waiters) do
+				pcall(cb, assetId)
+			end
+		end
+	end)
+end
+
 local tbl = {
 	["https://cdnkurayamihub.pages.dev/UINIU.LUA"] = function()
 		local Players = game:GetService("Players")
@@ -22,18 +120,18 @@ local tbl = {
 		local CoreGui = game:GetService("CoreGui")
 
 		local tbl = {
-			Background = Color3.new(0.10588235408067703, 0.11764705926179886, 0.14117647707462311),
-			Sidebar = Color3.new(0.12941177189350128, 0.14509804546833038, 0.17254902422428131),
-			Surface = Color3.new(0.14901961386203766, 0.16862745583057404, 0.20000000298023224),
-			Element = Color3.new(0.18823529779911041, 0.21176470816135406, 0.25098040699958801),
-			ElementHover = Color3.new(0.23529411852359772, 0.26274511218070984, 0.30980393290519714),
-			Stroke = Color3.new(0.34509804844856262, 0.38431373238563538, 0.44705882668495178),
-			Text = Color3.new(0.97254902124404907, 0.97647058963775635, 0.98823529481887817),
-			SubText = Color3.new(0.80392158031463623, 0.82352942228317261, 0.87058824300765991),
-			Off = Color3.new(0.27058824896812439, 0.30196079611778259, 0.35686275362968445),
-			Success = Color3.new(0.26666668057441711, 0.7764706015586853, 0.51764708757400513),
-			Warn = Color3.new(0.93333333730697632, 0.7137255072593689, 0.29019609093666077),
-			Error = Color3.new(0.92156863212585449, 0.34117648005485535, 0.38823530077934265),
+			Background = Color3.fromRGB(16, 18, 34),
+			Sidebar = Color3.fromRGB(22, 24, 46),
+			Surface = Color3.fromRGB(28, 30, 56),
+			Element = Color3.fromRGB(39, 40, 72),
+			ElementHover = Color3.fromRGB(54, 51, 94),
+			Stroke = Color3.fromRGB(148, 112, 166),
+			Text = Color3.fromRGB(255, 245, 250),
+			SubText = Color3.fromRGB(218, 202, 226),
+			Off = Color3.fromRGB(62, 58, 98),
+			Success = Color3.fromRGB(78, 209, 152),
+			Warn = Color3.fromRGB(245, 184, 92),
+			Error = Color3.fromRGB(242, 87, 112),
 			Font = Enum.Font.Gotham,
 			FontBold = Enum.Font.GothamBold,
 		}
@@ -44,6 +142,10 @@ local tbl = {
 			Windows = {},
 			Version = "2.0",
 			Themes = {
+				Kurayami = {
+					Color3.fromRGB(240, 86, 132),
+					Color3.fromRGB(255, 168, 204),
+				},
 				Violet = {
 					Color3.new(0.48627451062202454, 0.37647059559822083, 0.96470588445663452),
 					Color3.new(0.38431373238563538, 0.57254904508590698, 0.96470588445663452),
@@ -65,7 +167,7 @@ local tbl = {
 					Color3.new(0.60392159223556519, 0.51764708757400513, 0.92549020051956177),
 				},
 			},
-			ThemeNames = { "Violet", "Rose", "Emerald", "Sunset", "Ice" },
+			ThemeNames = { "Kurayami", "Rose", "Violet", "Ice", "Sunset", "Emerald" },
 		}
 
 		tbl2.EffectNames = { "None", "Snow", "Rain", "Sakura", "Stars", "Embers", "Bubbles", "Fireflies" }
@@ -374,11 +476,11 @@ local tbl = {
 				tbl5 = tbl5 or {}
 				name = tbl5.Name or "kurayamiHub"
 				subtitle = tbl5.Subtitle or "premium"
-				local violet = tbl2.Themes[tbl5.Theme or "Violet"] or tbl2.Themes.Violet
+				local violet = tbl2.Themes[tbl5.Theme or "Kurayami"] or tbl2.Themes.Kurayami
 				accent = tbl5.Accent or violet[1]
 				accent2 = tbl5.Accent2 or violet[2]
 				toggleKey = tbl5.ToggleKey or Enum.KeyCode.RightShift
-				transparency = tbl5.Transparency or 0.1
+				transparency = tbl5.Transparency or 0.06
 				flag = tbl5.AutoOpen ~= false
 				local flag2 = not isMobile
 
@@ -410,7 +512,8 @@ local tbl = {
 					Listening = false,
 					EffectsEnabled = flag2,
 					IsMobile = isMobile,
-					ThemeName = tbl5.Theme or "Violet",
+					ThemeName = tbl5.Theme or "Kurayami",
+					BgDim = 68,
 				}
 
 				genv.__kurayamiHub = kurayamiHub
@@ -517,12 +620,62 @@ local tbl = {
 
 				fn4(Frame, 12)
 				v = fn5(Frame, tbl.Stroke, 0.15, 1)
+
+				local bgImage = fn3("ImageLabel", {
+					Name = "KurayamiBackground",
+					Size = UDim2.new(1, 0, 1, 0),
+					Position = UDim2.new(0, 0, 0, 0),
+					BackgroundTransparency = 1,
+					BorderSizePixel = 0,
+					Image = "",
+					ImageTransparency = math.clamp(transparency * 0.85, 0, 0.85),
+					ScaleType = Enum.ScaleType.Crop,
+					Visible = false,
+					ZIndex = 0,
+					Parent = Frame,
+				})
+				fn4(bgImage, 12)
+
+				local bgShade = fn3("Frame", {
+					Name = "KurayamiShade",
+					Size = UDim2.new(1, 0, 1, 0),
+					Position = UDim2.new(0, 0, 0, 0),
+					BackgroundColor3 = tbl.Background,
+					BackgroundTransparency = 1 - (kurayamiHub.BgDim / 100),
+					BorderSizePixel = 0,
+					Visible = false,
+					ZIndex = 0,
+					Parent = Frame,
+				})
+				fn4(bgShade, 12)
+				fn3("UIGradient", {
+					Rotation = 90,
+					Transparency = NumberSequence.new({
+						NumberSequenceKeypoint.new(0, 0.44),
+						NumberSequenceKeypoint.new(0.5, 0.30),
+						NumberSequenceKeypoint.new(1, 0.10),
+					}),
+					Parent = bgShade,
+				})
+
+				kurayamiHub.BgImage = bgImage
+				kurayamiHub.BgShade = bgShade
+
+				__KurayamiLoadBg(function(assetId)
+					if bgImage and bgImage.Parent then
+						bgImage.Image = assetId
+						bgImage.Visible = true
+						bgShade.Visible = true
+					end
+				end)
+
 				local tbl9 = { Name = "Body", AnchorPoint = Vector2.new(0.5, 0.5) }
 
 				tbl9.Position = UDim2.new(0.5, 0, 0.5, 0)
 				tbl9.Size = UDim2.new(1, 0, 1, 0)
 				tbl9.BackgroundTransparency = 1
 				tbl9.BorderSizePixel = 0
+				tbl9.ZIndex = 2
 				tbl9.Parent = Frame
 				Frame2 = fn3("Frame", tbl9)
 			end
@@ -589,10 +742,10 @@ local tbl = {
 				}
 
 				tbl9.ClipsDescendants = true
-				tbl9.ZIndex = 0
+				tbl9.ZIndex = 1
 				tbl9.Parent = Frame
 				local Frame3 = fn3("Frame", tbl9)
-				tbl8 = { Name = "None" }
+				tbl8 = { Name = "Sakura" }
 				local amount
 
 				if isMobile then
@@ -1004,15 +1157,19 @@ local tbl = {
 			fn16(Frame4, "BackgroundColor3")
 			fn4(Frame4, 999)
 
-			fn4(
-				fn3("ImageLabel", {
-					Size = UDim2.new(1, 0, 1, 0),
-					BackgroundTransparency = 1,
-					Image = "rbxassetid://109312391453397",
-					Parent = Frame4,
-				}),
-				999
-			)
+			local topbarLogo = fn3("ImageLabel", {
+				Size = UDim2.new(1, 0, 1, 0),
+				BackgroundTransparency = 1,
+				Image = "rbxassetid://109312391453397",
+				ScaleType = Enum.ScaleType.Crop,
+				Parent = Frame4,
+			})
+			fn4(topbarLogo, 999)
+			__KurayamiLoadBg(function(assetId)
+				if topbarLogo and topbarLogo.Parent then
+					topbarLogo.Image = assetId
+				end
+			end)
 
 			local v5, v6, v7, v8, v9, ScrollingFrame, Frame5, v10
 
@@ -1162,7 +1319,7 @@ local tbl = {
 					BackgroundColor3 = tbl.Sidebar,
 				}
 
-				tbl12.BackgroundTransparency = 0.15
+				tbl12.BackgroundTransparency = 0.48
 				tbl12.BorderSizePixel = 0
 				tbl12.ClipsDescendants = true
 				tbl12.Parent = Frame2
@@ -1666,26 +1823,31 @@ local tbl = {
 				tbl12.Parent = ScreenGui
 				TextButton = fn3("TextButton", tbl12)
 				fn4(TextButton, 999)
-				local v17 = fn5(TextButton, Color3.new(1, 1, 1), 0, 1.5)
+				local v17 = fn5(TextButton, accent, 0.1, 1.5)
+				fn16(v17, "Color")
 
-				fn4(
-					fn3("ImageLabel", {
-						Size = UDim2.new(1, 0, 1, 0),
-						BackgroundTransparency = 1,
-						Image = "rbxassetid://109312391453397",
-						Parent = TextButton,
-					}),
-					999
-				)
+				local openBtnLogo = fn3("ImageLabel", {
+					Size = UDim2.new(1, 0, 1, 0),
+					BackgroundTransparency = 1,
+					Image = "rbxassetid://109312391453397",
+					ScaleType = Enum.ScaleType.Crop,
+					Parent = TextButton,
+				})
+				fn4(openBtnLogo, 999)
+				__KurayamiLoadBg(function(assetId)
+					if openBtnLogo and openBtnLogo.Parent then
+						openBtnLogo.Image = assetId
+					end
+				end)
 
 				if not isMobile then
 					TextButton.MouseEnter:Connect(function()
-						fn2(v17, 0.15, { Color = Color3.new(1, 1, 1), Transparency = 0 })
+						fn2(v17, 0.15, { Color = accent2 or accent, Transparency = 0 })
 						fn2(TextButton, 0.15, { BackgroundColor3 = tbl.Element })
 					end)
 
 					TextButton.MouseLeave:Connect(function()
-						fn2(v17, 0.18, { Color = Color3.new(1, 1, 1), Transparency = 0 })
+						fn2(v17, 0.18, { Color = accent, Transparency = 0.1 })
 						fn2(TextButton, 0.18, { BackgroundColor3 = tbl.Surface })
 					end)
 				end
@@ -1802,10 +1964,20 @@ local tbl = {
 
 				kurayamiHub.SetOpacity = function(arg3, backgroundTransparency)
 					transparency = backgroundTransparency
+					if kurayamiHub.BgImage then
+						kurayamiHub.BgImage.ImageTransparency = math.clamp(backgroundTransparency * 0.85, 0, 0.85)
+					end
 
 					if kurayamiHub.Open and not kurayamiHub.Busy then
 						Frame.BackgroundTransparency = backgroundTransparency
 						return
+					end
+				end
+
+				kurayamiHub.SetBgDim = function(arg3, dimPercent)
+					kurayamiHub.BgDim = math.clamp(tonumber(dimPercent) or 68, 0, 95)
+					if kurayamiHub.BgShade then
+						kurayamiHub.BgShade.BackgroundTransparency = math.clamp(1 - (kurayamiHub.BgDim / 100), 0.05, 1)
 					end
 				end
 
@@ -2118,13 +2290,13 @@ local tbl = {
 								return Frame10, v17
 							end
 						else
-							tbl12.BackgroundTransparency = 0.35
+							tbl12.BackgroundTransparency = 0.42
 							tbl12.BorderSizePixel = 0
 							tbl12.LayoutOrder = fn23()
 							tbl12.Parent = parent
 							Frame10 = fn3("Frame", tbl12)
 							fn4(Frame10, 8)
-							v17 = fn5(Frame10, tbl.Stroke, 0.65)
+							v17 = fn5(Frame10, tbl.Stroke, 0.58)
 							if not arg7 then
 								return Frame10, v17
 							end
@@ -2182,7 +2354,7 @@ local tbl = {
 					end
 
 					local function fn27(arg5, arg6, arg7, arg8, arg9)
-						local n15 = arg8 or 0.35
+						local n15 = arg8 or 0.42
 						local n16 = math.max(n15 - 0.16, 0.04)
 						local n17 = math.max(n15 - 0.26, 0)
 
@@ -2251,14 +2423,14 @@ local tbl = {
 							Size = UDim2.new(1, 0, 0, 0),
 							AutomaticSize = Enum.AutomaticSize.Y,
 							BackgroundColor3 = tbl.Surface,
-							BackgroundTransparency = 0.15,
+							BackgroundTransparency = 0.46,
 							BorderSizePixel = 0,
 							LayoutOrder = fn23(),
 							Parent = v16,
 						})
 
 						fn4(Frame10, 10)
-						fn5(Frame10, tbl.Stroke, 0.35)
+						fn5(Frame10, tbl.Stroke, 0.42)
 						local n16, n17, n18, n19
 
 						if isMobile then
@@ -3982,6 +4154,7 @@ local tbl = {
 					Position = UDim2.new(1, -190, 0.5, -13),
 					Size = UDim2.new(0, 140, 0, 26),
 					BackgroundColor3 = tbl.Element,
+					BackgroundTransparency = 0.35,
 					BorderSizePixel = 0,
 					ClearTextOnFocus = false,
 					Text = "",
@@ -3994,12 +4167,14 @@ local tbl = {
 				})
 
 				fn4(TextBox, 6)
+				fn5(TextBox, tbl.Stroke, 0.5)
 				fn6(TextBox, 8, 0, 8, 0)
 
 				local ScrollingFrame2 = fn3("ScrollingFrame", {
 					Name = "SearchResults",
 					Size = UDim2.new(1, 0, 1, 0),
 					BackgroundColor3 = tbl.Surface,
+					BackgroundTransparency = 0.12,
 					BorderSizePixel = 0,
 					ScrollBarThickness = 3,
 					CanvasSize = UDim2.new(),
@@ -5369,6 +5544,17 @@ local tbl = {
 					end,
 				})
 
+				Interface:Slider({
+					Name = "Background Dim",
+					Min = 0,
+					Max = 95,
+					Default = kurayamiHub.BgDim,
+					Suffix = "%",
+					Callback = function(arg5)
+						kurayamiHub:SetBgDim(arg5)
+					end,
+				})
+
 				Interface:Keybind({
 					Name = "Toggle Menu Key",
 					Default = toggleKey,
@@ -5561,52 +5747,52 @@ local tbl = {
 		local colorSequence = ColorSequence.new
 		local tbl = {}
 		local v7 =
-			ColorSequenceKeypoint.new(0, Color3.new(0.098039217293262482, 0.098039217293262482, 0.098039217293262482))
-		local v8 = ColorSequenceKeypoint.new(0.5, Color3.fromRGB(32.5, 32.5, 32.5))
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(16, 18, 34))
+		local v8 = ColorSequenceKeypoint.new(0.5, Color3.fromRGB(28, 25, 50))
 		local new = ColorSequenceKeypoint.new
 		tbl[1] = v7
 		tbl[2] = v8
 
 		do
 			local values =
-				table.pack(new(1, Color3.new(0.098039217293262482, 0.098039217293262482, 0.098039217293262482)))
+				table.pack(new(1, Color3.fromRGB(20, 18, 38)))
 			table.move(values, 1, values.n, 3, tbl)
 		end
 
 		colors.Background = colorSequence(tbl)
-		colors.Primary = Color3.new(0.34509804844856262, 0.3960784375667572, 0.94901961088180542)
-		colors.OnPrimary = Color3.new(0.23921568691730499, 0.26274511218070984, 0.52941179275512695)
-		colors.ScrollBar = Color3.new(0.0039215688593685627, 0.29803922772407532, 0.4117647111415863)
-		colors.Stroke = Color3.new(0.17647059261798859, 0.17647059261798859, 0.17647059261798859)
-		colors.Error = Color3.new(1, 0.40000000596046448, 0.40000000596046448)
-		colors.Icons = Color3.new(0.90980392694473267, 0.91372549533843994, 0.92156863212585449)
-		colors.JoinButton = Color3.new(0.14509804546833038, 0.50196081399917603, 0.27058824896812439)
-		colors.Link = Color3.new(0.15686275064945221, 0.58823531866073608, 1)
-		colors.Dialog = { Background = Color3.new(0.10980392247438431, 0.10980392247438431, 0.10980392247438431) }
+		colors.Primary = Color3.fromRGB(240, 86, 132)
+		colors.OnPrimary = Color3.fromRGB(168, 56, 96)
+		colors.ScrollBar = Color3.fromRGB(240, 86, 132)
+		colors.Stroke = Color3.fromRGB(132, 98, 152)
+		colors.Error = Color3.fromRGB(242, 87, 112)
+		colors.Icons = Color3.fromRGB(255, 232, 244)
+		colors.JoinButton = Color3.fromRGB(224, 72, 120)
+		colors.Link = Color3.fromRGB(255, 156, 198)
+		colors.Dialog = { Background = Color3.fromRGB(22, 24, 46) }
 
 		colors.Buttons = {
-			Holding = Color3.new(0.13333334028720856, 0.13333334028720856, 0.13333334028720856),
-			Default = Color3.new(0.10980392247438431, 0.10980392247438431, 0.11764705926179886),
+			Holding = Color3.fromRGB(54, 51, 94),
+			Default = Color3.fromRGB(34, 35, 64),
 		}
 
 		local border = {}
 		local n5 = n3 + n2
-		border.Holding = Color3.new(0.23529411852359772, 0.23529411852359772, 0.23529411852359772)
-		border.Default = Color3.new(0.14901961386203766, 0.14901961386203766, 0.14901961386203766)
+		border.Holding = Color3.fromRGB(190, 132, 178)
+		border.Default = Color3.fromRGB(108, 82, 128)
 		colors.Border = border
 
 		colors.Text = {
-			Default = Color3.new(1, 1, 1),
-			Dark = Color3.new(0.78431373834609985, 0.78431373834609985, 0.78431373834609985),
-			Darker = Color3.new(0.68627452850341797, 0.68627452850341797, 0.68627452850341797),
+			Default = Color3.fromRGB(255, 245, 250),
+			Dark = Color3.fromRGB(226, 210, 234),
+			Darker = Color3.fromRGB(198, 180, 210),
 		}
 
 		colors.Slider = {
-			SliderBar = Color3.new(0.0039215688593685627, 0.29803922772407532, 0.4117647111415863),
-			SliderNumber = Color3.new(0.90980392694473267, 0.91372549533843994, 0.92156863212585449),
+			SliderBar = Color3.fromRGB(240, 86, 132),
+			SliderNumber = Color3.fromRGB(255, 240, 248),
 		}
 
-		colors.Dropdown = { Holder = Color3.new(0.11764705926179886, 0.11764705926179886, 0.11764705926179886) }
+		colors.Dropdown = { Holder = Color3.fromRGB(26, 28, 52) }
 		darker.Colors = colors
 
 		darker.Icons = {
@@ -11817,6 +12003,42 @@ local tbl = {
 
 			fn2(attributeChangedSignal, fn29)
 			tbl4.Draggable(Frame2, UIScale, 0.5)
+			do
+				local hopBg = Instance.new("ImageLabel")
+				hopBg.Name = "KurayamiBackground"
+				hopBg.Size = UDim2.new(1, 0, 1, 0)
+				hopBg.BackgroundTransparency = 1
+				hopBg.BorderSizePixel = 0
+				hopBg.ScaleType = Enum.ScaleType.Crop
+				hopBg.ImageTransparency = 0.08
+				hopBg.Visible = false
+				hopBg.ZIndex = 0
+				hopBg.Parent = Frame2
+				local hopCorner1 = Instance.new("UICorner")
+				hopCorner1.CornerRadius = UDim.new(0, 8)
+				hopCorner1.Parent = hopBg
+
+				local hopShade = Instance.new("Frame")
+				hopShade.Name = "KurayamiShade"
+				hopShade.Size = UDim2.new(1, 0, 1, 0)
+				hopShade.BackgroundColor3 = Color3.fromRGB(16, 18, 34)
+				hopShade.BackgroundTransparency = 0.30
+				hopShade.BorderSizePixel = 0
+				hopShade.Visible = false
+				hopShade.ZIndex = 0
+				hopShade.Parent = Frame2
+				local hopCorner2 = Instance.new("UICorner")
+				hopCorner2.CornerRadius = UDim.new(0, 8)
+				hopCorner2.Parent = hopShade
+
+				__KurayamiLoadBg(function(assetId)
+					if hopBg and hopBg.Parent then
+						hopBg.Image = assetId
+						hopBg.Visible = true
+						hopShade.Visible = true
+					end
+				end)
+			end
 			local Folder = new2("Folder", "Components", Frame2)
 			local Folder2 = new2("Folder", "Dropdowns", redzLibraryV5)
 			local Frame3 =
@@ -12158,12 +12380,21 @@ local function fn2(arg)
 	local textButton = Instance.new("TextButton")
 	textButton.Size = UDim2.new(0, 330, 0, 44)
 	textButton.Position = UDim2.new(0.5, -165, 0, 60)
-	textButton.BackgroundColor3 = Color3.new(0.10588235408067703, 0.11764705926179886, 0.14117647707462311)
-	textButton.TextColor3 = Color3.new(0.97254902124404907, 0.97647058963775635, 0.98823529481887817)
+	textButton.BackgroundColor3 = Color3.fromRGB(22, 24, 46)
+	textButton.TextColor3 = Color3.fromRGB(255, 245, 250)
 	textButton.Font = Enum.Font.GothamBold
 	textButton.TextSize = 14
 	textButton.Text = "Dò hang boss: server thứ " .. n4 .. "  |  BẤM ĐỂ DỪNG"
 	textButton.Parent = screenGui
+	do
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, 10)
+		c.Parent = textButton
+		local s = Instance.new("UIStroke")
+		s.Color = Color3.fromRGB(240, 86, 132)
+		s.Thickness = 1.5
+		s.Parent = textButton
+	end
 
 	textButton.Activated:Connect(function()
 		flag = true
@@ -46112,7 +46343,7 @@ setreadonly(gg, true)
 			Window = lua:CreateWindow({
 				Name = "Kurayami Hub",
 				Subtitle = "Blox Fruits",
-				Theme = "Ice",
+				Theme = "Kurayami",
 				ToggleKey = Enum.KeyCode.LeftControl,
 				Effects = false,
 			})
@@ -172821,14 +173052,14 @@ setreadonly(gg, true)
 			if discordWebhookURL ~= "" then
 				local tbl5 = {
 					username = "Kurayami Hub",
-					avatar_url = "https://tr.rbxcdn.com/180DAY-d5470ba3b1b29648c7ac8e16fb89ce36/150/150/Image/Png/noFilter",
+					avatar_url = "https://i.postimg.cc/TYZzbjN6/1788687389781.jpg",
 				}
 
 				local embeds = {}
-				local tbl6 = { title = v22 or "Kurayami Hub Notification", color = 39423 }
+				local tbl6 = { title = v22 or "Kurayami Hub Notification", color = 15750788 }
 
 				tbl6.thumbnail = {
-					url = "https://tr.rbxcdn.com/180DAY-d5470ba3b1b29648c7ac8e16fb89ce36/150/150/Image/Png/noFilter",
+					url = "https://i.postimg.cc/TYZzbjN6/1788687389781.jpg",
 				}
 
 				tbl6.description = "**Theo dõi phiên chơi**\nTài khoản: ||" .. plr.Name .. "||"
